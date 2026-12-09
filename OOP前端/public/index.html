@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Karati Brunch | Breakfast Self-service Ordering</title>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+
+  <link href="https://www.w3schools.com/w3css/4/w3.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Poppins:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet"/>
+
+  <link href="css/style.css" rel="stylesheet"/>
+</head>
+<body class="w3-content" style="max-width:1600px">
+
+<nav class="w3-sidebar w3-collapse aqua-sidebar w3-animate-left" id="mySidebar" style="z-index:3;width:300px">
+<div class="sidebar-content">
+
+<div class="brand-container">
+<button class="w3-button w3-hide-large w3-right w3-large" onclick="w3_close()" style="color:var(--color-ocean-dark)" title="Close menu">×</button>
+<a href="#home">
+<span class="brand-name"><i class="fa fa-coffee"></i> Karati Brunch</span>
+</a>
+<div class="sidebar-hours">
+<span class="feature-pill"><i class="fa fa-clock-o"></i> Open 6:00 AM – 1:00 PM</span>
+</div>
+</div>
+
+<div class="w3-bar-block" style="padding:12px 0;">
+<div class="sidebar-categories">
+<span class="filter-label"><i class="fa fa-filter"></i> Categories</span>
+<button type="button" class="filter-btn active" data-filter="all"><i class="fa fa-th-large"></i> All Items (12)</button>
+<button type="button" class="filter-btn" data-filter="Main Dishes"><i class="fa fa-birthday-cake"></i> Main Dishes</button>
+<button type="button" class="filter-btn" data-filter="Side Dishes"><i class="fa fa-glass"></i> Side Dishes</button>
+<button type="button" class="filter-btn" data-filter="Drinks"><i class="fa fa-snowflake-o"></i> Drinks</button>
+</div>
+</div>
+
+
+
+
+</div>
+</nav>
+
+<div class="w3-overlay w3-hide-large w3-animate-opacity" id="myOverlay" onclick="w3_close()" style="cursor:pointer" title="Close menu"></div>
+
+<main class="w3-main" id="home" style="margin-left:300px">
+
+
+
+<button aria-label="Open cart" class="cart-trigger cart-trigger-float" title="Open cart" type="button">
+<i class="fa fa-shopping-cart"></i><span class="cart-bar-label">View Cart</span><span class="cart-bar-total">NT$0</span><span class="cart-count" hidden="">0</span>
+</button>
+
+<header class="w3-container w3-hide-large w3-padding-16" style="background:#fffcf7;border-bottom:1px solid #e2d1be;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2">
+<button class="w3-button w3-xlarge" onclick="w3_open()" style="background:#fffcf7;padding:4px 10px;border-radius:8px" title="Open Navigation Drawer">
+<i class="fa fa-bars" style="color:var(--color-ocean-blue)"></i>
+</button>
+<span style="font-weight:800;font-size:17px;color:var(--color-ocean-dark);letter-spacing:0.5px">
+        KARATI BRUNCH
+      </span>
+<span style="width:44px"></span>
+</header>
+
+<section class="ocean-hero">
+<div class="hero-carousel" id="heroCarousel" role="region" aria-label="Featured offers">
+<div class="ocean-hero-banner hero-slide">
+<img alt="Cozy vintage cafe banner with gramophone, lantern, and retro television" class="seabed-hero-image" fetchpriority="high" height="341" src="images/hero-banner.jpg" width="1024"/>
+<h1><span class="hero-name">Karati Brunch,</span><span class="hero-slogan">Warm mornings, freshly served</span></h1>
+</div>
+<div class="ocean-hero-banner hero-slide combo-slide" hidden>
+<img alt="" class="seabed-hero-image" src="images/combo.png"/>
+<div class="combo-promo"><p>Karati Brunch Special Combo:</p><span>Any main dish + side dish + drink</span><h2>Save NT$20</h2></div>
+</div>
+<div class="ocean-hero-banner hero-slide discount-slide" hidden>
+    <img alt="Student and faculty discounts"
+         class="seabed-hero-image"
+         src="images/discount.png"/>
+</div>
+<div class="hero-carousel-controls" aria-label="Banner controls">
+    <button type="button" class="hero-dot active" data-slide="0" aria-label="Welcome banner" aria-pressed="true"></button>
+    <button type="button" class="hero-dot" data-slide="1" aria-label="Combo offer" aria-pressed="false"></button>
+    <button type="button" class="hero-dot" data-slide="2" aria-label="Campus discounts" aria-pressed="false"></button>
+</div></div>
+<div class="hero-copy">
+<p class="hero-subtitle">Welcome to Karati Brunch, your cozy breakfast corner. Choose your favorite breakfast dishes, sides, and drinks, then place your order at our self-service kiosk.</p>
+</div>
+</section>
+
+<div class="w3-container" id="menu-section" style="padding:0 24px">
+
+<div style="margin-bottom:20px">
+<h2 style="font-weight:800;margin:0 0 6px 0;font-size:24px">Our Menu</h2>
+<p style="color:var(--color-text-muted);margin:0;font-size:14px">Select a dish to customize your order.</p>
+</div>
+
+<div class="food-grid" id="foodGrid"><p>Loading menu...</p>
+</div>
+
+
+</div>
+
+
+
+
+
+
+</main>
+
+
+
+
+
+
+
+<div class="cart-modal" id="dishModal" role="dialog" aria-modal="true" aria-labelledby="dishTitle" aria-hidden="true">
+  <div class="cart-panel dish-panel">
+    <div class="cart-panel-head"><h2 id="dishTitle">Customize Item</h2><button class="cart-close" id="closeDishBtn" aria-label="Close" type="button">×</button></div>
+    <div class="dish-content">
+      <img id="dishImage" class="dish-image" alt=""/>
+      <div class="dish-info">
+        <div class="food-category-tag" id="dishCategory"></div>
+        <h3 id="dishName"></h3>
+        <div class="food-price" id="dishPrice"></div>
+        <p class="food-desc" id="dishDescription"></p>
+        <div class="dish-quantity"><strong>Quantity</strong><div class="cart-item-qty"><button type="button" id="dishMinus" aria-label="Decrease quantity">−</button><span id="dishQty" aria-live="polite">1</span><button type="button" id="dishPlus" aria-label="Increase quantity">+</button></div></div>
+        <fieldset id="dishOptions" class="dish-options"><legend>Customization</legend><div id="dishOptionList"></div></fieldset>
+      </div>
+    </div>
+    <div class="cart-panel-foot"><div class="cart-actions"><button class="btn-ocean-outline" id="dishCancel" type="button">Cancel</button><button class="btn-ocean-primary" id="dishAdd" type="button">Add to Cart</button></div></div>
+  </div>
+</div>
+<div class="cart-modal" id="cartModal" role="dialog" aria-modal="true" aria-labelledby="cartTitle" aria-hidden="true">
+  <div class="cart-panel">
+    <div class="cart-panel-head"><h2 id="cartTitle">Your Cart</h2><button class="cart-close" id="closeCartBtn" aria-label="Close cart" type="button">×</button></div>
+    <div id="checkoutSteps" class="checkout-steps" hidden><span id="stepOne">1. Review items</span><span id="stepTwo">2. Discount &amp; total</span></div>
+    <div class="cart-panel-body" id="cartBody"></div>
+    <div class="cart-panel-foot" id="cartFoot">
+      <div id="discountSection" hidden>
+        <fieldset class="discount-options"><legend>Discount</legend>
+          <label><input type="radio" name="discount" value="0" checked/> No student / staff discount</label>
+          <label><input type="radio" name="discount" value="10"/> Student — 10% off</label>
+          <label><input type="radio" name="discount" value="5"/> Faculty / Staff — 5% off</label>
+        </fieldset>
+        <div class="cart-line"><span>Subtotal</span><span id="cartSubtotal"></span></div>
+        <div class="cart-line cart-discount"><span>Student / staff discount</span><span id="cartDiscount"></span></div>
+      </div>
+      <div id="comboSavings" class="cart-line cart-discount" hidden><span id="comboLabel">Combo savings</span><span id="comboAmount"></span></div>
+      <div class="cart-total" id="cartTotalRow"><span>Total</span><strong id="cartTotal"></strong></div>
+      <div class="cart-actions"><button class="btn-ocean-outline" id="cartBackBtn" type="button">Continue Ordering</button><button class="btn-ocean-primary" id="cartNextBtn" type="button">Checkout</button></div>
+    </div>
+  </div>
+</div>
+<div id="cartToast" class="cart-toast" role="status" hidden></div>
+
+<script src="js/main.js"></script>
+</body>
+</html>

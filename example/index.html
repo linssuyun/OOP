@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Karati Brunch | Breakfast Self-service Ordering</title>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+
+<link href="https://www.w3schools.com/w3css/4/w3.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Poppins:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet"/>
+
+<link href="css/style.css" rel="stylesheet"/>
+</head>
+<body class="w3-content" style="max-width:1600px">
+
+<nav class="w3-sidebar w3-collapse aqua-sidebar w3-animate-left" id="mySidebar" style="z-index:3;width:300px">
+<div class="sidebar-content">
+
+<div class="brand-container">
+<button class="w3-button w3-hide-large w3-right w3-large" onclick="w3_close()" style="color:var(--color-ocean-dark)" title="Close menu">×</button>
+<a href="#home">
+<span class="brand-name"><i class="fa fa-coffee"></i> Karati Brunch</span>
+</a>
+<div class="sidebar-hours">
+<span class="feature-pill"><i class="fa fa-clock-o"></i> Open 6:00 AM – 1:00 PM</span>
+</div>
+</div>
+
+<div class="w3-bar-block" style="padding:12px 0;">
+<div class="sidebar-categories" id="sidebarCategories">
+<span class="filter-label"><i class="fa fa-filter"></i> Categories</span>
+<button type="button" class="filter-btn active" data-filter="all"><i class="fa fa-th-large"></i> All Items</button>
+</div>
+</div>
+
+
+
+
+</div>
+</nav>
+
+<div class="w3-overlay w3-hide-large w3-animate-opacity" id="myOverlay" onclick="w3_close()" style="cursor:pointer" title="Close menu"></div>
+
+<main class="w3-main" id="home" style="margin-left:300px">
+
+
+
+<button aria-label="Open cart" class="cart-trigger cart-trigger-float" title="Open cart" type="button">
+<i class="fa fa-shopping-cart"></i><span class="cart-bar-label">View Cart</span><span class="cart-bar-total">NT$0</span><span class="cart-count" hidden="">0</span>
+</button>
+
+<header class="w3-container w3-hide-large w3-padding-16" style="background:#fffcf7;border-bottom:1px solid #e2d1be;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2">
+<button class="w3-button w3-xlarge" onclick="w3_open()" style="background:#fffcf7;padding:4px 10px;border-radius:8px" title="Open Navigation Drawer">
+<i class="fa fa-bars" style="color:var(--color-ocean-blue)"></i>
+</button>
+<span style="font-weight:800;font-size:17px;color:var(--color-ocean-dark);letter-spacing:0.5px">
+        KARATI BRUNCH
+      </span>
+<span style="width:44px"></span>
+</header>
+
+<section class="ocean-hero">
+<div class="ocean-hero-banner">
+<img alt="Cozy vintage cafe banner with gramophone, lantern, and retro television" class="seabed-hero-image" fetchpriority="high" height="341" src="images/hero-banner.jpg" width="1024"/>
+<h1><span class="hero-name">Karati Brunch,</span><span class="hero-slogan">Warm mornings, freshly served</span></h1>
+</div>
+<div class="hero-copy">
+<p class="hero-subtitle">Welcome to Karati Brunch, your cozy breakfast corner. Choose your favorite cakes, refreshing drinks, and shaved ice, then place your order at our self-service kiosk.</p>
+</div>
+</section>
+
+<div class="w3-container" id="menu-section" style="padding:0 24px">
+
+<div style="margin-bottom:20px">
+<h2 style="font-weight:800;margin:0 0 6px 0;font-size:24px">Our Menu</h2>
+<p style="color:var(--color-text-muted);margin:0;font-size:14px">Choose your favorite dishes and add them to your cart.</p>
+</div>
+
+<div class="food-grid" id="foodGrid">
+<p style="grid-column:1/-1;color:var(--color-text-muted);margin:12px 0;">Loading menu...</p>
+</div>
+
+
+</div>
+
+
+
+
+
+
+</main>
+
+
+
+
+
+
+
+<div aria-labelledby="cartTitle" aria-modal="true" class="cart-modal" id="cartModal" role="dialog">
+<div class="cart-panel">
+<div class="cart-panel-head">
+<h2 id="cartTitle"><i class="fa fa-shopping-cart"></i> Your Cart</h2>
+<button aria-label="Close cart" class="cart-close" id="closeCartBtn" type="button">×</button>
+</div>
+<div class="cart-panel-body" id="cartBody"></div>
+<div class="cart-panel-foot" id="cartFoot">
+<div class="cart-address-row">
+<label for="cartAddressSelect">Order Type</label>
+<select id="cartAddressSelect"><option value="">Select order type...</option><option value="dine-in">Dine in</option><option value="takeaway">Take away</option></select>
+<small class="cart-address-error" hidden="" id="cartAddressError">Please select dine in or take away.</small>
+
+</div>
+<div class="cart-payment-row">
+<label for="cartPaymentSelect">Payment Method</label>
+<select id="cartPaymentSelect"><option value="">Select payment method...</option><option value="cash">Cash at counter</option><option value="card">Card</option></select>
+<small class="cart-address-error" hidden="" id="cartPaymentError">Please select a payment method.</small>
+
+</div>
+<div class="cart-coupon-row">
+<label for="cartCouponSelect">Discount</label>
+<select id="cartCouponSelect"><option value="">No discount</option><option value="10">10% off</option></select>
+</div>
+<div class="cart-line"><span>Subtotal</span><span id="cartSubtotal">NT$0</span></div>
+<div class="cart-line cart-discount" hidden="" id="cartDiscountLine"><span>Discount</span><span id="cartDiscount">-NT$0</span></div>
+<div class="cart-total"><span>Total</span><strong id="cartTotal">NT$0</strong></div>
+<div class="cart-actions">
+<button class="btn-ocean-outline" id="cartContinueBtn" type="button">Continue Ordering</button>
+<button class="btn-coral-cta" id="cartConfirmBtn" type="button"><i class="fa fa-check"></i> Confirm Order</button>
+</div>
+</div>
+</div>
+</div>
+
+
+
+<script src="js/main.js"></script>
+</body>
+</html>
