@@ -45,3 +45,11 @@
 - 先扣套餐優惠，再計算學生九折或教職員九五折（整數元四捨五入）。身份優惠二選一，可與套餐並用。
 - `ComboDiscount` 實作 `DiscountPolicy`，Checkout 回傳 comboCount、comboDiscount、comboTotal、identityDiscount；discount 為全部優惠合計。JS 僅顯示後端結果。
 - 首頁輪播每 7 秒切換，可手動切換或暫停；請將 `combo.png` 放在 `public/images/`，並保留 `hero-banner.jpg`。
+
+## Staff dashboard
+Run `npm start`, open http://127.0.0.1:8000/admin.html directly. Submitted orders receive persistent sequential pickup numbers and appear within three seconds. Numbers do not reset daily. Staff can update fulfillment status. This local classroom demo has no staff authentication; do not expose it publicly without adding access controls.
+
+## Staff login (local demo)
+Open /admin.html. Default username: admin; password: Karati-Staff-2026!
+Override before starting in Windows CMD: `set "STAFF_USER=yourname"` and `set "STAFF_PASSWORD=your-unique-password"`, then `npm start`.
+Sessions expire after eight hours or server restart. Local HTTP demo only; use HTTPS and secure cookies, unique credentials and production authentication before deployment.
