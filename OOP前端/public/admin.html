@@ -1,4 +1,392 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff Dashboard | Karati Brunch</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f3e6d8;color:#3b2b22;font:16px system-ui,sans-serif}header{background:#5c3d28;color:#fffcf7;padding:24px max(5%,20px);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}header a{color:#fffcf7}main{max-width:1200px;margin:auto;padding:24px}h1,h2,p{margin:0 0 12px}.stats,.orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:20px 0}.card,.stat{background:#fffcf7;border:1px solid #ddcbb8;border-radius:16px;padding:20px}.stat strong{display:block;font-size:32px}.number{font-size:36px;font-weight:800}.top{display:flex;justify-content:space-between;align-items:center}.note,small{color:#786557}li{padding:8px 0;border-bottom:1px solid #eee2d5}ul{padding-left:20px}select{font:inherit;padding:9px;border:1px solid #c9ae93;border-radius:8px;background:#fffcf7;color:#5c3d28} .total{font-weight:bold;margin-top:16px}.error{color:#963c30}
-.stat{border-top:4px solid #a6734e}.stat:nth-child(2){border-top-color:#b58b55}.stat:nth-child(3){border-top-color:#5c7a52}.stat:nth-child(4){border-top-color:#938474}.number{color:#5c3d28}.card{box-shadow:0 4px 14px rgba(74,50,34,.08)}header a{padding:10px 14px;border:1px solid #cfa682;border-radius:9px;text-decoration:none}header a:hover{background:#765139}select:focus-visible,a:focus-visible{outline:2px solid #a6734e;outline-offset:3px}.top{gap:8px;flex-wrap:wrap}main>p{color:#786557}main>p.error{color:#963c30}
-header button{font:inherit;color:#fffcf7;background:transparent;border:1px solid #cfa682;border-radius:9px;padding:10px 14px;cursor:pointer}</style></head><body><header><div><h1>Karati Brunch · Staff Dashboard</h1>Pickup queue</div><button id="logout" type="button">Sign out</button></header><main><h2>Orders</h2><p>Sorted by pickup number · Refreshes every 3 seconds</p><div id="stats" class="stats"></div><label>Filter: <select id="filter"><option value="All">All orders</option><option>Pending</option><option>Preparing</option><option>Ready</option><option>Completed</option></select></label><p id="error" class="error" role="alert"></p><div id="orders" class="orders"></div></main><script src="/js/admin.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Staff Dashboard | Karati Brunch</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3e6d8; color: #3b2b22; font: 16px system-ui, sans-serif; }
+    header {
+      background: #5c3d28;
+      color: #fffcf7;
+      padding: 20px max(5%, 20px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0 0 10px; font-size: 26px; }
+    .header-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .tab-btn {
+      font: inherit;
+      font-weight: 600;
+      color: #f5ebe0;
+      background: rgba(255, 252, 247, 0.12);
+      border: 1px solid #cfa682;
+      border-radius: 9px;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .tab-btn:hover { background: #765139; }
+    .tab-btn.active { background: #fec37d; color: #4a3222; border-color: #fec37d; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    header a, header button#logout {
+      font: inherit;
+      color: #fffcf7;
+      background: transparent;
+      border: 1px solid #cfa682;
+      border-radius: 9px;
+      padding: 10px 14px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    header a:hover, header button#logout:hover { background: #765139; }
+    main { max-width: 1200px; margin: auto; padding: 24px; }
+    h2, p { margin: 0 0 12px; }
+    .stats, .orders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .card, .stat {
+      background: #fffcf7;
+      border: 1px solid #ddcbb8;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(74, 50, 34, .08);
+    }
+    .stat strong { display: block; font-size: 32px; }
+    .stat { border-top: 4px solid #a6734e; }
+    .stat:nth-child(2) { border-top-color: #b58b55; }
+    .stat:nth-child(3) { border-top-color: #5c7a52; }
+    .stat:nth-child(4) { border-top-color: #938474; }
+    .number { font-size: 36px; font-weight: 800; color: #5c3d28; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .note, small { color: #786557; }
+    li { padding: 8px 0; border-bottom: 1px solid #eee2d5; }
+    ul { padding-left: 20px; }
+    select, input, textarea {
+      font: inherit;
+      padding: 9px 11px;
+      border: 1px solid #c9ae93;
+      border-radius: 8px;
+      background: #fffcf7;
+      color: #3b2b22;
+    }
+    .total { font-weight: bold; margin-top: 16px; }
+    .error { color: #963c30; min-height: 22px; }
+    .subtext { color: #786557; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .btn {
+      font: inherit;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn-primary { background: #5c3d28; color: #fffcf7; }
+    .btn-primary:hover { background: #4a3222; }
+    .btn-outline { background: #fffdf9; color: #5c3d28; border-color: #c9ae93; }
+    .btn-outline:hover { background: #f5ebe0; }
+    .btn-danger { background: #fbeae7; color: #963c30; border-color: #e4b6af; }
+    .btn-danger:hover { background: #f6d5cf; }
+    .btn-sm { padding: 6px 11px; font-size: 14px; }
+    .table-card {
+      background: #fffcf7;
+      border: 1px solid #ddcbb8;
+      border-radius: 16px;
+      box-shadow: 0 4px 14px rgba(74, 50, 34, .08);
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 13px 14px; text-align: left; border-bottom: 1px solid #eee2d5; vertical-align: middle; }
+    th { background: #f7efe5; font-size: 13px; letter-spacing: 0.4px; color: #5c3d28; }
+    tr:last-child td { border-bottom: 0; }
+    .item-cell { display: flex; align-items: center; gap: 12px; }
+    .item-thumb {
+      width: 52px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #ddcbb8;
+      background: #f5ebe0;
+      flex-shrink: 0;
+    }
+    .item-title { font-weight: 700; color: #4a3222; }
+    .item-price { font-size: 13px; color: #786557; }
+    .cat-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #efe0cf;
+      color: #5c3d28;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .code-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: #5c3d28;
+    }
+    .switch-wrap { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbb8a4;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #fffcf7;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: #5c7a52; }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+    .switch-text { font-size: 13px; font-weight: 600; min-width: 46px; }
+    .switch-text.on { color: #3c5c33; }
+    .switch-text.off { color: #786557; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 28, 18, 0.52);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal-box {
+      width: min(100%, 520px);
+      background: #fffcf7;
+      border: 1px solid #ddcbb8;
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 16px 40px rgba(45, 28, 18, 0.24);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; color: #4a3222; }
+    .modal-close {
+      background: transparent;
+      border: 0;
+      font-size: 24px;
+      line-height: 1;
+      color: #786557;
+      cursor: pointer;
+    }
+    .form-grid { display: grid; gap: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #5c3d28; }
+    .field input, .field select, .field textarea { width: 100%; }
+    .img-preview-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+    .img-preview-row img { width: 72px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid #ddcbb8; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4a3222;
+      color: #fffcf7;
+      padding: 11px 18px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+      z-index: 200;
+    }
+    .toast[hidden] { display: none; }
+    [hidden] { display: none !important; }
+    select:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #a6734e;
+      outline-offset: 2px;
+    }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Karati Brunch · Staff Dashboard</h1>
+      <div class="header-nav" role="tablist" aria-label="Dashboard sections">
+        <button id="tabQueue" class="tab-btn active" type="button" role="tab" aria-selected="true">Pickup queue</button>
+        <button id="tabHistory" class="tab-btn" type="button" role="tab" aria-selected="false">Order History</button>
+        <button id="tabMenu" class="tab-btn" type="button" role="tab" aria-selected="false">MenuItem</button>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="/">Storefront</a>
+      <button id="logout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="queueSection">
+      <h2>Orders</h2>
+      <p class="subtext"><span id="todayDateLabel">Today</span> · Resets daily · Sorted by pickup number · Refreshes every 3 seconds</p>
+      <div id="stats" class="stats"></div>
+      <div class="toolbar">
+        <label>Filter:
+          <select id="filter">
+            <option value="All">All orders</option>
+            <option>Pending</option>
+            <option>Preparing</option>
+            <option>Ready</option>
+            <option>Completed</option>
+          </select>
+        </label>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <div id="orders" class="orders"></div>
+    </section>
+
+    <section id="historySection" hidden>
+      <h2>Order History</h2>
+      <p class="subtext">Saved past orders and archived daily queues.</p>
+      <div id="historyStats" class="stats"></div>
+      <div class="toolbar">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <label>Date:
+            <select id="historyDateFilter">
+              <option value="All">All dates</option>
+            </select>
+          </label>
+          <label>Status:
+            <select id="historyStatusFilter">
+              <option value="All">All statuses</option>
+              <option>Pending</option>
+              <option>Preparing</option>
+              <option>Ready</option>
+              <option>Completed</option>
+            </select>
+          </label>
+        </div>
+        <button id="refreshHistoryBtn" class="btn btn-outline" type="button">Refresh History</button>
+      </div>
+      <p id="historyError" class="error" role="alert"></p>
+      <div id="historyOrders" class="orders"></div>
+    </section>
+
+    <section id="menuSection" hidden>
+      <h2>MenuItem Management</h2>
+      <p class="subtext">Availability changes sync in real time to the customer storefront.</p>
+      <div class="toolbar">
+        <label>Category:
+          <select id="menuCategoryFilter">
+            <option value="All">All categories</option>
+          </select>
+        </label>
+        <button id="addMenuBtn" class="btn btn-primary" type="button">+ Add Item</button>
+      </div>
+      <p id="menuError" class="error" role="alert"></p>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Item ID</th>
+              <th>Item Name</th>
+              <th>Availability</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="menuTableBody">
+            <tr><td colspan="5">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="itemModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="itemModalTitle">Edit Menu Item</h3>
+        <button id="closeItemModal" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="itemForm" class="form-grid">
+        <input id="itemIdInput" type="hidden">
+        <div class="form-row">
+          <div class="field">
+            <label for="itemNameInput">Item Name</label>
+            <input id="itemNameInput" type="text" required>
+          </div>
+          <div class="field">
+            <label for="itemCategoryInput">Category</label>
+            <select id="itemCategoryInput" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="itemPriceInput">Price (NT$)</label>
+            <input id="itemPriceInput" type="number" min="0" step="1" required>
+          </div>
+          <div class="field">
+            <label for="itemImageInput">Image Path</label>
+            <input id="itemImageInput" type="text" list="imageOptions" required>
+            <datalist id="imageOptions"></datalist>
+            <div class="img-preview-row">
+              <img id="itemImagePreview" src="images/main1.png" alt="Item image preview">
+              <small>Choose an existing image or enter a path</small>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="itemDescInput">Description</label>
+          <textarea id="itemDescInput" rows="3" required></textarea>
+        </div>
+        <p id="modalError" class="error" role="alert"></p>
+        <div class="modal-foot">
+          <button id="cancelItemModal" class="btn btn-outline" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="deleteModalTitle">Confirm Deletion</h3>
+        <button id="closeDeleteModal" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <p id="deleteConfirmText">Are you sure you want to delete this menu item?</p>
+      <div class="modal-foot">
+        <button id="cancelDeleteBtn" class="btn btn-outline" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminToast" class="toast" role="status" hidden></div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
