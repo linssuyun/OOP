@@ -1,4 +1,4 @@
-import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export type QueueOrderStatus = 'Pending' | 'Preparing' | 'Ready' | 'Completed';
 export const QUEUE_ORDER_STATUSES: readonly QueueOrderStatus[] = [
@@ -316,7 +316,7 @@ export class PickupQueueManager {
     return this.dateProvider();
   }
 
-  getTodayQueue(): {businessDate: string; orders: PickupQueueOrder[]} {
+  getTodayQueue(): { businessDate: string; orders: PickupQueueOrder[] } {
     const businessDate = this.dateProvider();
     return {
       businessDate,
@@ -324,7 +324,7 @@ export class PickupQueueManager {
     };
   }
 
-  getOrderHistory(): {businessDate: string; orders: PickupQueueOrder[]} {
+  getOrderHistory(): { businessDate: string; orders: PickupQueueOrder[] } {
     const businessDate = this.dateProvider();
     return {
       businessDate,
@@ -359,7 +359,7 @@ export class StaffSessionManager {
   constructor(
     username: string,
     password: string,
-    options: {sessionTtlMs?: number; maxFailedAttempts?: number; lockoutDurationMs?: number} = {}
+    options: { sessionTtlMs?: number; maxFailedAttempts?: number; lockoutDurationMs?: number } = {}
   ) {
     this.username = username;
     this.password = password;
@@ -380,7 +380,7 @@ export class StaffSessionManager {
 
   login(username: string, password: string, existingToken = '', now = Date.now()): string {
     if (now < this.blockedUntil) {
-      const err = new Error('Too many attempts. Try again in one minute.') as Error & {statusCode?: number};
+      const err = new Error('Too many attempts. Try again in one minute.') as Error & { statusCode?: number };
       err.statusCode = 429;
       throw err;
     }
@@ -390,7 +390,7 @@ export class StaffSessionManager {
         this.blockedUntil = now + this.lockoutDurationMs;
         this.failedAttempts = 0;
       }
-      const err = new Error('Incorrect username or password') as Error & {statusCode?: number};
+      const err = new Error('Incorrect username or password') as Error & { statusCode?: number };
       err.statusCode = 401;
       throw err;
     }
