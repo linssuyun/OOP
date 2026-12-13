@@ -9,7 +9,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
 const $ = id => document.getElementById(id);
 
 let busy = false;
+let businessDate = '';
 let orders = [];
+let historyOrders = [];
 let menuData = { categories: [], items: [], images: [] };
 let pendingDeleteId = null;
 let toastTimer = null;
@@ -19,7 +21,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
 }
 
 function handleUnauthorized(r) {
@@ -30,19 +32,22 @@ function handleUnauthorized(r) {
   return false;
 }
 
-function renderOrders() {
-  $('stats').innerHTML = statuses
-    .map(s => `<div class="stat">${s}<strong>${orders.filter(o => o.status === s).length}</strong></div>`)
-    .join('');
+function renderOrderCard(o, editable) {
+  const control = editable
+    ? `<select aria-label="Order ${o.pickupNumber} status" data-order-id="${o.id}">
+        ${statuses.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+      </select>`
+    : `<span class="cat-pill">${esc(o.status)}</span>`;
 
-  const visible = orders.filter(o => $('filter').value === 'All' || o.status === $('filter').value);
-  $('orders').innerHTML = visible.map(o => `
+  const dateBadge = editable
+    ? ''
+    : `<span class="code-badge" style="margin-right:8px;">${esc(o.orderDate)}</span>`;
+
+  return `
     <article class="card">
       <div class="top">
-        <span class="number">#${String(o.pickupNumber).padStart(3, '0')}</span>
-        <select aria-label="Order ${o.pickupNumber} status" data-number="${o.pickupNumber}">
-          ${statuses.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
-        </select>
+        <div>${dateBadge}<span class="number">#${String(o.pickupNumber).padStart(3, '0')}</span></div>
+        ${control}
       </div>
       <small>${esc(new Date(o.submittedAt).toLocaleString('en-TW', { timeZone: 'Asia/Taipei' }))}</small>
       <ul>
@@ -55,19 +60,36 @@ function renderOrders() {
       </ul>
       <p class="total">Total: NT$${o.order.total}</p>
     </article>
-  `).join('') || '<p>No orders in this view.</p>';
+  `;
+}
+
+function renderOrders() {
+  $('todayDateLabel').textContent = businessDate ? `Business Date: ${businessDate}` : 'Today';
+  $('stats').innerHTML = statuses
+    .map(s => `<div class="stat">${s}<strong>${orders.filter(o => o.status === s).length}</strong></div>`)
+    .join('');
+
+  const visible = orders.filter(o => $('filter').value === 'All' || o.status === $('filter').value);
+  $('orders').innerHTML = visible.map(o => renderOrderCard(o, true)).join('') || '<p>No orders in today\'s queue.</p>';
 }
 
 async function refreshOrders() {
-  if (busy || document.activeElement?.matches('[data-number]')) return;
+  if (busy || document.activeElement?.matches('[data-order-id]')) return;
   busy = true;
   try {
     const r = await fetch('/api/admin/orders');
     if (handleUnauthorized(r)) return;
     if (!r.ok) throw Error('Unable to load orders');
     const next = await r.json();
-    if (JSON.stringify(next) !== JSON.stringify(orders) || !$('stats').innerHTML) {
-      orders = next;
+    const nextOrders = next.orders || [];
+    const nextDate = next.businessDate || '';
+    if (
+      nextDate !== businessDate ||
+      JSON.stringify(nextOrders) !== JSON.stringify(orders) ||
+      !$('stats').innerHTML
+    ) {
+      businessDate = nextDate;
+      orders = nextOrders;
       renderOrders();
     }
     $('error').textContent = '';
@@ -75,6 +97,51 @@ async function refreshOrders() {
     $('error').textContent = e.message;
   } finally {
     busy = false;
+  }
+}
+
+function renderHistoryOptions() {
+  const current = $('historyDateFilter').value || 'All';
+  const dates = [...new Set(historyOrders.map(o => o.orderDate))];
+  $('historyDateFilter').innerHTML = '<option value="All">All dates</option>' +
+    dates.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if ([...$('historyDateFilter').options].some(opt => opt.value === current)) {
+    $('historyDateFilter').value = current;
+  }
+}
+
+function renderHistory() {
+  const dateFilter = $('historyDateFilter').value;
+  const statusFilter = $('historyStatusFilter').value;
+  const visible = historyOrders.filter(o =>
+    (dateFilter === 'All' || o.orderDate === dateFilter) &&
+    (statusFilter === 'All' || o.status === statusFilter)
+  );
+
+  const revenue = visible.reduce((sum, o) => sum + Number(o.order?.total || 0), 0);
+  const uniqueDates = new Set(visible.map(o => o.orderDate)).size;
+
+  $('historyStats').innerHTML = `
+    <div class="stat">Saved Orders<strong>${visible.length}</strong></div>
+    <div class="stat">Revenue<strong>NT$${revenue.toLocaleString('en-TW')}</strong></div>
+    <div class="stat">Business Days<strong>${uniqueDates}</strong></div>
+  `;
+
+  $('historyOrders').innerHTML = visible.map(o => renderOrderCard(o, false)).join('') || '<p>No past orders saved yet.</p>';
+}
+
+async function refreshHistory() {
+  try {
+    const r = await fetch('/api/admin/orders/history');
+    if (handleUnauthorized(r)) return;
+    if (!r.ok) throw Error('Unable to load order history');
+    const data = await r.json();
+    historyOrders = data.orders || [];
+    renderHistoryOptions();
+    renderHistory();
+    $('historyError').textContent = '';
+  } catch (e) {
+    $('historyError').textContent = e.message;
   }
 }
 
@@ -152,14 +219,20 @@ async function refreshMenu() {
 }
 
 function switchTab(tab) {
-  const isQueue = tab === 'queue';
-  $('tabQueue').classList.toggle('active', isQueue);
-  $('tabMenu').classList.toggle('active', !isQueue);
-  $('tabQueue').setAttribute('aria-selected', String(isQueue));
-  $('tabMenu').setAttribute('aria-selected', String(!isQueue));
-  $('queueSection').hidden = !isQueue;
-  $('menuSection').hidden = isQueue;
-  if (!isQueue) refreshMenu();
+  const tabs = [
+    ['queue', $('tabQueue'), $('queueSection')],
+    ['history', $('tabHistory'), $('historySection')],
+    ['menu', $('tabMenu'), $('menuSection')],
+  ];
+  for (const [name, btn, section] of tabs) {
+    const active = name === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+    section.hidden = !active;
+  }
+  if (tab === 'queue') refreshOrders();
+  else if (tab === 'history') refreshHistory();
+  else if (tab === 'menu') refreshMenu();
 }
 
 function openItemModal(item = null) {
@@ -196,7 +269,11 @@ function closeDeleteModal() {
 }
 
 $('tabQueue').onclick = () => switchTab('queue');
+$('tabHistory').onclick = () => switchTab('history');
 $('tabMenu').onclick = () => switchTab('menu');
+$('historyDateFilter').onchange = renderHistory;
+$('historyStatusFilter').onchange = renderHistory;
+$('refreshHistoryBtn').onclick = refreshHistory;
 $('menuCategoryFilter').onchange = renderMenuTable;
 $('addMenuBtn').onclick = () => openItemModal(null);
 
@@ -313,18 +390,18 @@ $('confirmDeleteBtn').onclick = async () => {
 $('filter').onchange = renderOrders;
 $('orders').onchange = async e => {
   const el = e.target;
-  if (!el.dataset.number) return;
+  if (!el.dataset.orderId) return;
   busy = true;
   el.disabled = true;
   try {
-    const r = await fetch('/api/admin/orders/' + el.dataset.number, {
+    const r = await fetch('/api/admin/orders/' + el.dataset.orderId, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: el.value })
     });
     if (handleUnauthorized(r)) return;
     if (!r.ok) throw Error('Unable to update status');
-    orders.find(o => String(o.pickupNumber) === el.dataset.number).status = el.value;
+    orders.find(o => String(o.id) === el.dataset.orderId).status = el.value;
     renderOrders();
     $('error').textContent = '';
   } catch (e) {
