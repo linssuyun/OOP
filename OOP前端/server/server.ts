@@ -90,7 +90,8 @@ createServer(async(req,res)=>{
         return;
       }
 
-      if(req.method==='GET'&&path==='/api/admin/orders')return json(200,pickupQueue.getOrders());
+      if(req.method==='GET'&&path==='/api/admin/orders')return json(200,pickupQueue.getTodayQueue());
+      if(req.method==='GET'&&path==='/api/admin/orders/history')return json(200,pickupQueue.getOrderHistory());
       if(req.method==='POST'&&/^\/api\/admin\/orders\/\d+$/.test(path)){
         const b=await readJSON(req);
         pickupQueue.updateStatus(Number(path.split('/').pop()),b.status);

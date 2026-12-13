@@ -37,9 +37,13 @@ export interface MenuItemInput {
 }
 
 export interface PickupQueueOrderProps {
+  id: number;
+  orderId: string;
+  orderDate: string;
   pickupNumber: number;
   submittedAt: string;
   status: QueueOrderStatus;
+  archivedAt?: string | null;
   order: unknown;
 }
 
@@ -54,8 +58,9 @@ export interface MenuItemRepository {
 }
 
 export interface OrderQueueRepository {
-  listOrders(): PickupQueueOrder[];
-  updateOrderStatus(pickupNumber: number, status: QueueOrderStatus): void;
+  listTodayOrders(businessDate: string): PickupQueueOrder[];
+  listHistoryOrders(businessDate: string): PickupQueueOrder[];
+  updateOrderStatus(orderRowId: number, status: QueueOrderStatus): void;
 }
 
 /**
@@ -164,21 +169,29 @@ export class ManagedMenuItem {
 }
 
 /**
- * Domain entity representing an order in the pickup queue.
+ * Domain entity representing an order in the daily pickup queue or history.
  */
 export class PickupQueueOrder {
+  private readonly id: number;
+  private readonly orderId: string;
+  private readonly orderDate: string;
   private readonly pickupNumber: number;
   private readonly submittedAt: string;
   private status: QueueOrderStatus;
+  private readonly archivedAt: string | null;
   private readonly order: unknown;
 
   constructor(props: PickupQueueOrderProps) {
     if (!PickupQueueOrder.isValidStatus(props.status)) {
       throw new Error('Invalid status');
     }
+    this.id = props.id;
+    this.orderId = props.orderId;
+    this.orderDate = props.orderDate;
     this.pickupNumber = props.pickupNumber;
     this.submittedAt = props.submittedAt;
     this.status = props.status;
+    this.archivedAt = props.archivedAt ?? null;
     this.order = props.order;
   }
 
@@ -186,9 +199,13 @@ export class PickupQueueOrder {
     return typeof status === 'string' && (QUEUE_ORDER_STATUSES as readonly string[]).includes(status);
   }
 
+  getId(): number { return this.id; }
+  getOrderId(): string { return this.orderId; }
+  getOrderDate(): string { return this.orderDate; }
   getPickupNumber(): number { return this.pickupNumber; }
   getSubmittedAt(): string { return this.submittedAt; }
   getStatus(): QueueOrderStatus { return this.status; }
+  getArchivedAt(): string | null { return this.archivedAt; }
   getOrder(): unknown { return this.order; }
 
   changeStatus(nextStatus: QueueOrderStatus): void {
@@ -200,9 +217,13 @@ export class PickupQueueOrder {
 
   toJSON(): PickupQueueOrderProps {
     return {
+      id: this.id,
+      orderId: this.orderId,
+      orderDate: this.orderDate,
       pickupNumber: this.pickupNumber,
       submittedAt: this.submittedAt,
       status: this.status,
+      archivedAt: this.archivedAt,
       order: this.order,
     };
   }
@@ -268,27 +289,57 @@ export class MenuCatalogManager {
 }
 
 /**
- * Application service for managing the staff pickup queue.
+ * Application service for managing the daily pickup queue and saved order history.
  */
 export class PickupQueueManager {
   private readonly repository: OrderQueueRepository;
+  private readonly dateProvider: () => string;
 
-  constructor(repository: OrderQueueRepository) {
+  constructor(
+    repository: OrderQueueRepository,
+    dateProvider: () => string = () => PickupQueueManager.formatBusinessDate()
+  ) {
     this.repository = repository;
+    this.dateProvider = dateProvider;
   }
 
-  getOrders(): PickupQueueOrder[] {
-    return this.repository.listOrders();
+  static formatBusinessDate(date = new Date()): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
   }
 
-  updateStatus(pickupNumber: number, nextStatus: unknown): void {
-    if (!Number.isInteger(pickupNumber) || pickupNumber < 1) {
-      throw new Error('Invalid pickup number');
+  getCurrentBusinessDate(): string {
+    return this.dateProvider();
+  }
+
+  getTodayQueue(): {businessDate: string; orders: PickupQueueOrder[]} {
+    const businessDate = this.dateProvider();
+    return {
+      businessDate,
+      orders: this.repository.listTodayOrders(businessDate),
+    };
+  }
+
+  getOrderHistory(): {businessDate: string; orders: PickupQueueOrder[]} {
+    const businessDate = this.dateProvider();
+    return {
+      businessDate,
+      orders: this.repository.listHistoryOrders(businessDate),
+    };
+  }
+
+  updateStatus(orderRowId: number, nextStatus: unknown): void {
+    if (!Number.isInteger(orderRowId) || orderRowId < 1) {
+      throw new Error('Invalid order id');
     }
     if (!PickupQueueOrder.isValidStatus(nextStatus)) {
       throw new Error('Invalid status');
     }
-    this.repository.updateOrderStatus(pickupNumber, nextStatus);
+    this.repository.updateOrderStatus(orderRowId, nextStatus);
   }
 }
 

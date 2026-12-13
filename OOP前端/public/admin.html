@@ -237,6 +237,7 @@
       <h1>Karati Brunch · Staff Dashboard</h1>
       <div class="header-nav" role="tablist" aria-label="Dashboard sections">
         <button id="tabQueue" class="tab-btn active" type="button" role="tab" aria-selected="true">Pickup queue</button>
+        <button id="tabHistory" class="tab-btn" type="button" role="tab" aria-selected="false">Order History</button>
         <button id="tabMenu" class="tab-btn" type="button" role="tab" aria-selected="false">MenuItem</button>
       </div>
     </div>
@@ -249,19 +250,48 @@
   <main>
     <section id="queueSection">
       <h2>Orders</h2>
-      <p class="subtext">Sorted by pickup number · Refreshes every 3 seconds</p>
+      <p class="subtext"><span id="todayDateLabel">Today</span> · Resets daily · Sorted by pickup number · Refreshes every 3 seconds</p>
       <div id="stats" class="stats"></div>
-      <label>Filter:
-        <select id="filter">
-          <option value="All">All orders</option>
-          <option>Pending</option>
-          <option>Preparing</option>
-          <option>Ready</option>
-          <option>Completed</option>
-        </select>
-      </label>
+      <div class="toolbar">
+        <label>Filter:
+          <select id="filter">
+            <option value="All">All orders</option>
+            <option>Pending</option>
+            <option>Preparing</option>
+            <option>Ready</option>
+            <option>Completed</option>
+          </select>
+        </label>
+      </div>
       <p id="error" class="error" role="alert"></p>
       <div id="orders" class="orders"></div>
+    </section>
+
+    <section id="historySection" hidden>
+      <h2>Order History</h2>
+      <p class="subtext">Saved past orders and archived daily queues.</p>
+      <div id="historyStats" class="stats"></div>
+      <div class="toolbar">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <label>Date:
+            <select id="historyDateFilter">
+              <option value="All">All dates</option>
+            </select>
+          </label>
+          <label>Status:
+            <select id="historyStatusFilter">
+              <option value="All">All statuses</option>
+              <option>Pending</option>
+              <option>Preparing</option>
+              <option>Ready</option>
+              <option>Completed</option>
+            </select>
+          </label>
+        </div>
+        <button id="refreshHistoryBtn" class="btn btn-outline" type="button">Refresh History</button>
+      </div>
+      <p id="historyError" class="error" role="alert"></p>
+      <div id="historyOrders" class="orders"></div>
     </section>
 
     <section id="menuSection" hidden>
