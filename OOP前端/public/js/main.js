@@ -29,17 +29,39 @@ document.addEventListener('DOMContentLoaded', async () => {
   let menu, order;
   try { menu = await api('menu'); order = await api('cart'); }
   catch(e) { $('foodGrid').textContent = 'Unable to connect to the server: '+e.message; return; }
-  const products = menu.items;
-  $('foodGrid').innerHTML = products.map(p=>`<article class="food-card" role="button" tabindex="0" data-category="${esc(p.category)}"><div class="food-card-img-wrap"><img src="${esc(p.image)}" alt="${esc(p.name)}"></div><div class="food-card-body"><div class="food-card-details"><div class="food-category-tag">${esc(p.category)}</div><h3 class="food-title">${esc(p.name)}</h3></div><div class="food-footer"><div class="food-price">${money(p.price)}</div></div></div></article>`).join('');
-  document.querySelector('.sidebar-categories').innerHTML = '<span class="filter-label"><i class="fa fa-filter"></i> Categories</span><button type="button" class="filter-btn active" data-filter="all"><i class="fa fa-th-large"></i> All Items ('+products.length+')</button>'+menu.categories.map(c=>`<button type="button" class="filter-btn" data-filter="${esc(c.name)}"><i class="fa ${esc(c.icon)}"></i> ${esc(c.name)}</button>`).join('');
-  const cards = [...document.querySelectorAll('.food-card')];
+  let products = menu.items;
+  let cards = [];
+  let activeFilter = 'all';
+  const sidebarCategories = document.querySelector('.sidebar-categories');
   const dishModal = $('dishModal'), cartModal = $('cartModal'), body = $('cartBody');
   let product, quantity = 1, stage = 'cart', activeModal = null, previousFocus = null, toastTimer;
   window.w3_open = () => { $('mySidebar').style.display = 'block'; $('myOverlay').style.display = 'block'; };
   window.w3_close = () => { $('mySidebar').style.display = 'none'; $('myOverlay').style.display = 'none'; };
-  document.querySelectorAll('.filter-btn').forEach(btn => btn.onclick = () => {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
-    cards.forEach(c => c.hidden = btn.dataset.filter !== 'all' && c.dataset.category !== btn.dataset.filter);
+
+  function applyCategoryFilter() {
+    sidebarCategories.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === activeFilter));
+    cards.forEach(c => c.hidden = activeFilter !== 'all' && c.dataset.category !== activeFilter);
+  }
+
+  function renderMenu(nextMenu) {
+    menu = nextMenu;
+    products = menu.items;
+    if (activeFilter !== 'all' && !menu.categories.some(c => c.name === activeFilter)) {
+      activeFilter = 'all';
+    }
+    $('foodGrid').innerHTML = products.map((p, idx) => `<article class="food-card" role="button" tabindex="0" data-index="${idx}" data-category="${esc(p.category)}" aria-label="Customize ${esc(p.name)}"><div class="food-card-img-wrap"><img src="${esc(p.image)}" alt="${esc(p.name)}"></div><div class="food-card-body"><div class="food-card-details"><div class="food-category-tag">${esc(p.category)}</div><h3 class="food-title">${esc(p.name)}</h3></div><div class="food-footer"><div class="food-price">${money(p.price)}</div></div></div></article>`).join('') || '<p style="grid-column:1/-1;color:var(--color-text-muted);">No items available right now.</p>';
+    sidebarCategories.innerHTML = '<span class="filter-label"><i class="fa fa-filter"></i> Categories</span><button type="button" class="filter-btn" data-filter="all"><i class="fa fa-th-large"></i> All Items ('+products.length+')</button>'+menu.categories.map(c=>`<button type="button" class="filter-btn" data-filter="${esc(c.name)}"><i class="fa ${esc(c.icon)}"></i> ${esc(c.name)}</button>`).join('');
+    cards = [...$('foodGrid').querySelectorAll('.food-card')];
+    applyCategoryFilter();
+  }
+
+  renderMenu(menu);
+
+  sidebarCategories.addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    activeFilter = btn.dataset.filter;
+    applyCategoryFilter();
     if (window.innerWidth <= 992) w3_close();
     $('menu-section').scrollIntoView({behavior:'smooth'});
   });
@@ -88,11 +110,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('dishPrice').textContent = money(p.price); $('dishDescription').textContent = p.description;
     renderDishOptions(); updateDish(); open(dishModal);
   }
-  cards.forEach((c, id) => {
-    c.setAttribute('aria-label', 'Customize ' + products[id].name);
-    c.onclick = () => showDish(products[id]);
-    c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showDish(products[id]); } };
+  $('foodGrid').addEventListener('click', e => {
+    const card = e.target.closest('.food-card');
+    if (!card) return;
+    const item = products[Number(card.dataset.index)];
+    if (item) showDish(item);
   });
+  $('foodGrid').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest('.food-card');
+    if (!card) return;
+    e.preventDefault();
+    const item = products[Number(card.dataset.index)];
+    if (item) showDish(item);
+  });
+
+  async function syncMenu() {
+    try {
+      const nextMenu = await api('menu');
+      if (JSON.stringify(nextMenu) === JSON.stringify(menu)) return;
+      renderMenu(nextMenu);
+      if (activeModal === dishModal && product) {
+        const updated = products.find(p => p.id === product.id);
+        if (!updated) {
+          const oldName = product.name;
+          close();
+          $('cartToast').textContent = `${oldName} is currently unavailable`;
+          $('cartToast').hidden = false;
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => $('cartToast').hidden = true, 2500);
+        } else {
+          product = updated;
+          $('dishImage').src = updated.image; $('dishImage').alt = updated.name;
+          $('dishName').textContent = updated.name; $('dishCategory').textContent = updated.category;
+          $('dishPrice').textContent = money(updated.price); $('dishDescription').textContent = updated.description;
+          updateDish();
+        }
+      }
+    } catch {
+      // Ignore transient network errors during background sync
+    }
+  }
+
+  if (typeof EventSource !== 'undefined') {
+    const stream = new EventSource('/api/menu/stream');
+    stream.addEventListener('menu-updated', syncMenu);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncMenu();
+  });
+  setInterval(syncMenu, 5000);
   $('dishMinus').onclick = () => { if (quantity > 1) quantity--; updateDish(); };
   $('dishPlus').onclick = () => { if (quantity < 99) quantity++; updateDish(); };
   $('closeDishBtn').onclick = $('dishCancel').onclick = close;
